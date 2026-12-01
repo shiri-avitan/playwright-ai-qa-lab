@@ -1,6 +1,6 @@
 # Playwright AI QA Lab
 
-[![Playwright Tests](https://github.com/shiridayan/playwright-ai-qa-lab/actions/workflows/playwright.yml/badge.svg)](https://github.com/shiridayan/playwright-ai-qa-lab/actions/workflows/playwright.yml)
+[![Playwright Tests](https://github.com/shiri-avitan/playwright-ai-qa-lab/actions/workflows/playwright.yml/badge.svg)](https://github.com/shiri-avitan/playwright-ai-qa-lab/actions/workflows/playwright.yml)
 
 A test automation framework built with **Playwright + TypeScript**. It covers UI, REST API, accessibility, and an **AI chat assistant**, the kind of non-deterministic feature that more and more products now ship.
 
