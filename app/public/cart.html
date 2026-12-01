@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cart | QA Lab Shop</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header></header>
+  <main>
+    <div class="card">
+      <h2>Your cart</h2>
+      <p data-test="empty-cart" hidden>Your cart is empty.</p>
+      <table data-test="cart-table">
+        <thead><tr><th scope="col">Product</th><th scope="col">Price</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="total">Total: <span data-test="cart-total">$0.00</span></p>
+      <div class="row">
+        <a href="/inventory.html" data-test="continue-shopping">Continue shopping</a>
+        <button class="primary" data-test="checkout">Checkout</button>
+      </div>
+    </div>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    Session.require();
+    renderHeader();
+    const tbody = document.querySelector('tbody');
+    const checkout = document.querySelector('[data-test="checkout"]');
+
+    function render() {
+      const items = Cart.items();
+      tbody.innerHTML = '';
+      for (const item of items) {
+        const tr = document.createElement('tr');
+        tr.dataset.test = 'cart-item';
+        tr.innerHTML = `<td data-test="item-name">${item.name}</td><td data-test="item-price">${money(item.price)}</td>
+          <td><button class="secondary" aria-label="Remove ${item.name} from cart">Remove</button></td>`;
+        tr.querySelector('button').addEventListener('click', () => { Cart.remove(item.id); render(); });
+        tbody.append(tr);
+      }
+      document.querySelector('[data-test="empty-cart"]').hidden = items.length > 0;
+      document.querySelector('[data-test="cart-table"]').hidden = items.length === 0;
+      document.querySelector('[data-test="cart-total"]').textContent = money(Cart.total());
+      checkout.disabled = items.length === 0;
+    }
+
+    checkout.addEventListener('click', () => (location.href = '/checkout.html'));
+    render();
+  </script>
+</body>
+</html>

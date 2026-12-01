@@ -1,79 +1,58 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
+const PORT = Number(process.env.PORT) || 3000;
+const BASE_URL = process.env.BASE_URL || `http://localhost:${PORT}`;
+export const AUTH_FILE = 'playwright/.auth/user.json';
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+/** Browser tests: everything except API-only specs and the auth setup. */
+const browserProject = (name: string, device: (typeof devices)[string]) => ({
+  name,
+  testIgnore: [/.*\.api\.spec\.ts/, /.*\.setup\.ts/],
+  dependencies: ['setup'],
+  use: { ...device, storageState: AUTH_FILE },
+});
+
 export default defineConfig({
   testDir: './tests',
-  /* Run tests in files in parallel */
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
+  // Retries surface intermittent failures as "flaky" in the report instead of hiding them.
+  retries: process.env.CI ? 2 : 1,
+  workers: process.env.CI ? 2 : undefined,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  reporter: process.env.CI
+    ? [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]]
+    : [['list'], ['html', { open: 'on-failure' }]],
 
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
+  use: {
+    baseURL: BASE_URL,
+    testIdAttribute: 'data-test',
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
 
-  /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
+    // Logs in once through the UI and saves the session for all browser tests.
+    { name: 'setup', testMatch: /.*\.setup\.ts/ },
 
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
+    // API tests need no browser, so they run once instead of per browser.
+    { name: 'api', testMatch: /.*\.api\.spec\.ts/ },
 
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    /* Test against mobile viewports. */
-    // {
-    //   name: 'Mobile Chrome',
-    //   use: { ...devices['Pixel 5'] },
-    // },
-    // {
-    //   name: 'Mobile Safari',
-    //   use: { ...devices['iPhone 12'] },
-    // },
-
-    /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+    browserProject('chromium', devices['Desktop Chrome']),
+    browserProject('firefox', devices['Desktop Firefox']),
+    browserProject('webkit', devices['Desktop Safari']),
+    browserProject('mobile-chrome', devices['Pixel 7']),
   ],
 
-  /* Run your local dev server before starting the tests */
-  // webServer: {
-  //   command: 'npm run start',
-  //   url: 'http://localhost:3000',
-  //   reuseExistingServer: !process.env.CI,
-  // },
+  // Start the demo app automatically (skipped when BASE_URL points elsewhere).
+  webServer: process.env.BASE_URL
+    ? undefined
+    : {
+        command: 'node app/server.js',
+        url: `${BASE_URL}/api/health`,
+        reuseExistingServer: !process.env.CI,
+        env: { PORT: String(PORT) },
+      },
 });

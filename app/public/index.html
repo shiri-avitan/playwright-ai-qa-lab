@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login | QA Lab Shop</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main>
+    <form class="card login" data-test="login-form" novalidate>
+      <h1>QA Lab Shop</h1>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" data-test="username" />
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" data-test="password" />
+      <button class="primary" type="submit" data-test="login-button">Log in</button>
+      <p class="error" role="alert" data-test="error"></p>
+    </form>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    if (Session.token) location.replace('/inventory.html');
+    const form = document.querySelector('form');
+    const error = document.querySelector('[data-test="error"]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      error.textContent = '';
+      const username = form.username.value.trim();
+      const password = form.password.value;
+      if (!username) return (error.textContent = 'Username is required');
+      if (!password) return (error.textContent = 'Password is required');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const body = await res.json();
+      if (!res.ok) return (error.textContent = body.error);
+      Session.save(body.token, body.username);
+      location.href = '/inventory.html';
+    });
+  </script>
+</body>
+</html>

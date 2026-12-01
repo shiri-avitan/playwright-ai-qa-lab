@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Products | QA Lab Shop</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header></header>
+  <main>
+    <div class="toolbar">
+      <h2 style="margin:0">Products</h2>
+      <div>
+        <label for="sort">Sort by</label>
+        <select id="sort" data-test="sort">
+          <option value="name-asc">Name (A to Z)</option>
+          <option value="name-desc">Name (Z to A)</option>
+          <option value="price-asc">Price (low to high)</option>
+          <option value="price-desc">Price (high to low)</option>
+        </select>
+      </div>
+    </div>
+    <ul class="grid" data-test="product-list" aria-label="Products"></ul>
+
+    <section class="card assistant" aria-labelledby="assistant-title" data-test="assistant">
+      <h2 id="assistant-title">Shopping assistant</h2>
+      <ul class="messages" data-test="messages" aria-live="polite"></ul>
+      <form class="chat-form" data-test="chat-form">
+        <label for="chat-input" class="sr-only">Ask the assistant</label>
+        <input id="chat-input" data-test="chat-input" maxlength="500" placeholder="e.g. shoes for trail running under $100" />
+        <button class="primary" type="submit" data-test="chat-send">Send</button>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    Session.require();
+    renderHeader();
+    let products = [];
+    const list = document.querySelector('[data-test="product-list"]');
+    const sort = document.querySelector('[data-test="sort"]');
+
+    const sorters = {
+      'name-asc': (a, b) => a.name.localeCompare(b.name),
+      'name-desc': (a, b) => b.name.localeCompare(a.name),
+      'price-asc': (a, b) => a.price - b.price,
+      'price-desc': (a, b) => b.price - a.price,
+    };
+
+    function render() {
+      const sorted = [...products].sort(sorters[sort.value]);
+      list.innerHTML = '';
+      for (const p of sorted) {
+        const li = document.createElement('li');
+        li.className = 'card';
+        li.dataset.test = 'product';
+        li.innerHTML = `
+          <h3 data-test="product-name">${p.name}</h3>
+          <p>${p.description}</p>
+          <div class="row">
+            <span class="price" data-test="product-price">${money(p.price)}</span>
+            <button class="secondary" data-test="toggle-cart"></button>
+          </div>`;
+        const button = li.querySelector('button');
+        const update = () => {
+          const inCart = Cart.has(p.id);
+          // Visible text first, product name for screen readers (WCAG 2.5.3 label in name).
+          button.innerHTML = `${inCart ? 'Remove' : 'Add to cart'}<span class="sr-only">: ${p.name}</span>`;
+        };
+        button.addEventListener('click', () => {
+          Cart.has(p.id) ? Cart.remove(p.id) : Cart.add(p);
+          update();
+        });
+        update();
+        list.append(li);
+      }
+    }
+
+    sort.addEventListener('change', render);
+    fetch('/api/products').then((r) => r.json()).then((data) => { products = data; render(); });
+
+    // --- Assistant ---
+    const messages = document.querySelector('[data-test="messages"]');
+    const chatForm = document.querySelector('[data-test="chat-form"]');
+    const input = document.querySelector('[data-test="chat-input"]');
+
+    function addMessage(text, who, extra = {}) {
+      const li = document.createElement('li');
+      li.className = who + (extra.flagged ? ' flagged' : '');
+      li.dataset.test = who === 'user' ? 'user-message' : 'bot-message';
+      if (extra.intent) li.dataset.intent = extra.intent;
+      li.textContent = text;
+      messages.append(li);
+      messages.scrollTop = messages.scrollHeight;
+      return li;
+    }
+
+    chatForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      input.value = '';
+      addMessage(message, 'user');
+      const typing = addMessage('Assistant is typing…', 'bot');
+      typing.dataset.test = 'typing';
+      try {
+        const res = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        typing.remove();
+        if (!res.ok) throw new Error();
+        const body = await res.json();
+        addMessage(body.reply, 'bot', { intent: body.intent, flagged: body.safety && body.safety.flagged });
+      } catch {
+        typing.remove();
+        addMessage('Sorry, the assistant is unavailable right now. Please try again.', 'bot', { intent: 'error' });
+      }
+    });
+  </script>
+</body>
+</html>

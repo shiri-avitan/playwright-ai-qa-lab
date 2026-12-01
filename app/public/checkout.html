@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checkout | QA Lab Shop</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header></header>
+  <main>
+    <form class="card" data-test="checkout-form" novalidate>
+      <h2>Checkout</h2>
+      <label for="first-name">First name</label>
+      <input id="first-name" autocomplete="given-name" data-test="first-name" />
+      <label for="last-name">Last name</label>
+      <input id="last-name" autocomplete="family-name" data-test="last-name" />
+      <label for="postal-code">Postal code</label>
+      <input id="postal-code" autocomplete="postal-code" inputmode="numeric" data-test="postal-code" />
+      <p class="total">Order total: <span data-test="order-total"></span></p>
+      <button class="primary" type="submit" data-test="place-order">Place order</button>
+      <p class="error" role="alert" data-test="error"></p>
+    </form>
+    <section class="card" data-test="order-complete" hidden>
+      <h2>Thank you for your order!</h2>
+      <p>Your order number is <strong data-test="order-number"></strong>.</p>
+      <a href="/inventory.html">Back to products</a>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    Session.require();
+    renderHeader();
+    if (Cart.items().length === 0) location.replace('/cart.html');
+    const form = document.querySelector('form');
+    const error = document.querySelector('[data-test="error"]');
+    document.querySelector('[data-test="order-total"]').textContent = money(Cart.total());
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const first = form.querySelector('#first-name').value.trim();
+      const last = form.querySelector('#last-name').value.trim();
+      const zip = form.querySelector('#postal-code').value.trim();
+      if (!first) return (error.textContent = 'First name is required');
+      if (!last) return (error.textContent = 'Last name is required');
+      if (!/^\d{5,7}$/.test(zip)) return (error.textContent = 'Postal code must be 5 to 7 digits');
+      Cart.clear();
+      form.hidden = true;
+      document.querySelector('[data-test="order-number"]').textContent = 'QA-' + Date.now().toString().slice(-6);
+      document.querySelector('[data-test="order-complete"]').hidden = false;
+    });
+  </script>
+</body>
+</html>

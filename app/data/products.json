@@ -1,0 +1,8 @@
+[
+  { "id": 1, "name": "Trail Running Shoes", "price": 89.99, "category": "footwear", "description": "Lightweight shoes with grippy soles for running on trails." },
+  { "id": 2, "name": "Waterproof Hiking Jacket", "price": 129.5, "category": "outerwear", "description": "Breathable rain jacket for hiking in wet weather." },
+  { "id": 3, "name": "Insulated Water Bottle", "price": 24.0, "category": "accessories", "description": "Keeps drinks cold for 24 hours. Great for running and hiking." },
+  { "id": 4, "name": "Merino Wool Socks", "price": 15.75, "category": "footwear", "description": "Warm, soft socks that stay dry on long hikes." },
+  { "id": 5, "name": "Compact Daypack", "price": 59.0, "category": "accessories", "description": "A 20 litre backpack for day hikes and commuting." },
+  { "id": 6, "name": "Fleece Pullover", "price": 49.99, "category": "outerwear", "description": "Cozy mid-layer fleece for cold mornings." }
+]
