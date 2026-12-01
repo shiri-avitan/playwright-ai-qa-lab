@@ -98,4 +98,4 @@ typecheck → tests on a **browser matrix** (Chromium + API, Firefox, WebKit, mo
 
 ---
 
-Built by **Shiri Avitan**, Senior QA Engineer.
+Built by **Shiri Avitan** as a hands-on learning project in Playwright and TypeScript, developed with AI assistance (Claude).

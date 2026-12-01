@@ -41,8 +41,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps ${{ matrix.project == 'mobile-chrome' && 'chromium' || matrix.project }}
+      - name: Install Playwright browsers
+        # Chromium is always needed: the 'setup' project logs in with it before every browser project.
+        run: npx playwright install --with-deps chromium ${{ (matrix.project == 'firefox' || matrix.project == 'webkit') && matrix.project || '' }}
       - name: Run tests
         # The api project runs once, alongside chromium.
         run: npx playwright test --project=${{ matrix.project }} ${{ matrix.project == 'chromium' && '--project=api' || '' }}
